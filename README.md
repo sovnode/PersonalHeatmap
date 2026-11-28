@@ -31,11 +31,11 @@ This is an unofficial personal tool. It is not affiliated with, endorsed by, or 
 ### 2. Get this project
 
 ```bash
-git clone https://github.com/sovnode/onx-personal-heatmap.git
+git clone https://github.com/sovnode/PersonalHeatmap.git
 ```
 
 ```bash
-cd onx-personal-heatmap
+cd PersonalHeatmap
 ```
 
 ### 3. Build your heatmap file
