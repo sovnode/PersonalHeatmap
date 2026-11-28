@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Personal Heatmap for onX",
+  "version": "0.1.1",
+  "description": "Draws your own activity heatmap on the onX web map. The data stays in this extension's folder on this computer.",
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://backcountry.onxmaps.com/*", "https://webmap.onxmaps.com/*"],
+      "js": ["hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://backcountry.onxmaps.com/*", "https://webmap.onxmaps.com/*"],
+      "js": ["loader.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["data/heatmap.geojson"],
+      "matches": ["https://backcountry.onxmaps.com/*", "https://webmap.onxmaps.com/*"]
+    }
+  ]
+}

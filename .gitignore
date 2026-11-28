@@ -1,0 +1,16 @@
+# Your own activity data never belongs in git
+heatmap-extension/data/*.geojson
+heatmap-extension/data/*.tmp
+strava-sync/
+export_*/
+*.zip
+*.gpx
+*.fit
+*.tcx
+*.gz
+
+# Local tooling
+.venv/
+tools/.venv/
+__pycache__/
+.DS_Store
