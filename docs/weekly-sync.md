@@ -44,7 +44,7 @@ Add my recent Strava activities to my personal heatmap data file. Everything is 
 7. Finish with a short report: how many activities were added (dates, types and names), how many were already present, and any that were rejected or any step that failed. If the Strava connector is unavailable, just report it.
 ```
 
-Run the task once by hand to check that it can reach the connector. After a run, reload the onX page to see the new activities; the extension does not need reloading.
+Run the task once by hand to check that it can reach the connector. After a run, reload the map page to see the new activities; the extension does not need reloading.
 
 ## Notes
 
