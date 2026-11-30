@@ -2,6 +2,9 @@
 heatmap-extension/data/*.geojson
 heatmap-extension/data/*.tmp
 strava-sync/
+mobile/
+*.sqlitedb
+*.sqlitedb.tmp
 export_*/
 *.zip
 *.gpx

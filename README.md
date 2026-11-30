@@ -4,10 +4,12 @@ See every place you have ever ridden, run, or hiked, drawn on top of the onX or 
 
 Strava has a personal heatmap, but it lives inside Strava. Route planning often happens somewhere else, on a map with land ownership, trail systems, and offline layers. This project puts your own Strava history onto that map as an overlay. Your data is read from a file on your computer and drawn in your browser. It is never uploaded to the mapping site.
 
-It has two parts:
+It has three parts:
 
 - **A converter** that turns your Strava data export into one compact heatmap file.
 - **A small Chrome extension** that draws that file on the onX web map (Backcountry, and other onX web maps on the same site) and on the Gaia GPS web map. It has a control to toggle the heatmap, change opacity, width and colour, and filter by activity type. Option-click a track to list the activities that pass through that spot and open one in Strava.
+
+- **A tile renderer for your phone** that turns the same file into an offline overlay for the OsmAnd app, coloured by how often you have used each trail.
 
 There is also an optional weekly sync that adds new activities using Claude and its Strava connector.
 
@@ -83,11 +85,37 @@ Hold **Option** (Alt on Windows and Linux) and click a track. A list opens next 
 
 The list only includes activity types that are ticked in the control. The thumbnails are drawn from your data file in the browser; nothing is fetched to make them. If the extension was reloaded while a map tab was open, reload that tab before trying this.
 
+## On your phone with OsmAnd
+
+The browser extension only works on a desktop. For the phone, the same heatmap can be rendered as transparent map tiles and loaded into [OsmAnd](https://osmand.net) as an overlay. It works offline and needs no account, and the file goes straight from your computer to your phone.
+
+This version is a true density map: a trail used once is red-orange, and trails you have used many times shade through yellow to near white.
+
+1. Build the tile file (after step 3 above):
+
+   ```bash
+   tools/.venv/bin/python tools/build_tiles.py
+   ```
+
+   It writes `mobile/personal-heatmap.sqlitedb`. As a guide, about 1,200 activities took three minutes and produced a 70 MB file covering zoom 5 to 16.
+
+2. In OsmAnd, open **Plugins** and turn on **Online maps**. This is what enables overlay layers; the file itself works offline.
+3. Send the file to your phone and open it with OsmAnd. On an iPhone, AirDrop it from a Mac and choose OsmAnd, or save it to Files and share it to OsmAnd from there.
+4. In OsmAnd, open **Configure map → Overlay / Underlay → Overlay map** and choose **personal-heatmap**. Adjust the transparency there.
+
+Menu names can differ a little between OsmAnd versions. This was tested on OsmAnd for iPhone. OsmAnd for Android reads the same file format, but that has not been tried.
+
+Options: `--max-zoom` (default 16; one level more is sharper and roughly doubles the file size), `--width`, `--alpha`, and `--cap` (how many activities through one spot count as the hottest colour). Run the script with `--help` for the full list.
+
+The colours and line width are fixed when the file is built, and there is no filter by activity type or list of activities on the phone.
+
 ## Keeping it up to date
 
 **Simple way:** request a new Strava export now and then and run step 3 again. Then reload the map page.
 
 **Weekly sync with Claude (optional):** if you use the Claude desktop app with the Strava connector, a scheduled task can fetch your newest activities each week and add them to the heatmap file. See [docs/weekly-sync.md](docs/weekly-sync.md). Activities added this way are kept in a local `strava-sync/` folder and survive a later rebuild from a fresh export.
+
+The phone overlay is a separate file: run `tools/build_tiles.py` again and send the new file to your phone.
 
 Changing the data file only needs a reload of the map page. Changing the extension's own code needs a click on the reload arrow on its card at `chrome://extensions`, and then a reload of any map tab that was already open.
 
@@ -96,14 +124,15 @@ Changing the data file only needs a reload of the map page. Changing the extensi
 - Your heatmap file stays in the `heatmap-extension/data` folder on your computer. The extension makes no network requests of its own.
 - The overlay is drawn inside the map page in your browser. Because of how browser extensions expose files to a page, the onX or Gaia GPS page could technically read the data file if it went looking for it. Nothing in normal use sends it anywhere.
 - Clicking a row in the activity list opens that activity's page on strava.com, as any link would. Nothing about it is sent to the map site.
-- `.gitignore` excludes the data file, the `strava-sync/` folder, and common activity file types, so a fork cannot commit them by accident. Check before you push anyway.
+- The phone overlay file is copied from your computer to your phone by you. It is not uploaded anywhere.
+- `.gitignore` excludes the data file, the phone overlay file, the `strava-sync/` folder, and common activity file types, so a fork cannot commit them by accident. Check before you push anyway.
 - The heatmap shows where you start and end activities, which is usually your home. Think before sharing screenshots.
 
 ## Limits
 
-- **Desktop web only.** It does not appear in the onX or Gaia GPS phone apps or in offline maps.
+- **The extension is desktop web only.** It does not appear in the onX or Gaia GPS phone apps or in their offline maps. On a phone, use the OsmAnd overlay described above.
 - **It can break.** Neither site offers a way to add your own layers like this, so the extension finds the map object inside the page and adds its own line layers to it. A site update can stop that from working until the extension is fixed.
-- **Not a true density map.** Overlap makes lines brighter, but there is no colour ramp by visit count as on Strava's heatmap.
+- **The browser overlay is not a true density map.** Overlap makes lines brighter, but there is no colour ramp by visit count as on Strava's heatmap. The OsmAnd overlay does have one.
 - **Tested lightly.** It was built and tested on the 2D map. The 3D view and switching basemaps have not been tested.
 - **Terms of service.** You are responsible for how you use it with your own accounts. Read the terms of the services you use it with.
 
@@ -112,6 +141,7 @@ Changing the data file only needs a reload of the map page. Changing the extensi
 - `tools/build_heatmap.py` reads `activities.csv` and the activity files straight from the export zip and writes a GeoJSON file with one line per activity (name, type, date).
 - `heatmap-extension/loader.js` reads that file and passes it to `hook.js`.
 - `heatmap-extension/hook.js` runs in the page. Both maps are built with Mapbox GL, bundled inside the site's code. Once the map is on the page, the script briefly watches for the map object, then removes its watcher and adds a GeoJSON source with a wide, blurred "glow" line layer and a narrow "core" line layer on top, plus a highlight layer used by the activity list. It re-adds them if the map style is replaced. For an Option-click it asks the map which heatmap lines are within a few pixels of the pointer, and only takes over the click if it finds one.
+- `tools/build_tiles.py` draws each activity into 256-pixel map tiles at every zoom level, counts how many activities cross each pixel, colours the pixel by that count, and stores the tiles as PNG images in one SQLite file in the layout OsmAnd reads.
 - `tools/sync_recent.py` merges a saved response from the Strava connector into the same file, checking every track before accepting it.
 
 ## Using it with another map
