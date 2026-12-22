@@ -145,7 +145,8 @@
       if (m.getLayer(HI)) m.setPaintProperty(HI, 'line-width', cfg.width + 2.5);
       for (const id of [GLOW, CORE]) {
         m.setLayoutProperty(id, 'visibility', vis);
-        m.setFilter(id, filter);
+        // The map counts setting "no filter" again as a style change, which calls this again: only set a new one.
+        if (JSON.stringify(m.getFilter(id) || null) !== JSON.stringify(filter)) m.setFilter(id, filter);
       }
     } catch (e) {}
   }
